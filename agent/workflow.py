@@ -21,7 +21,8 @@ MAX_ATTEMPTS = 3
 MIN_SEARCH_SCORE = 5.0  # Off-topic questions peak near 3.3 and real concepts start near 12 on this data.
 CANNOT_ANSWER = "I can't answer that from my knowledge base."
 CITATION_RE = re.compile(r"\[(\d+)\]")
-ALT_CITATION_RE = re.compile(r"【(\d+)[^】]*】")  # gpt-oss sometimes cites like 【1】 or 【1†source】.
+# Other citation styles models use: 【1】, 【1†source】, 【1, 2】, and [1, 2].
+ALT_CITATION_RE = re.compile(r"【([^】]*)】|\[(\d+(?:\s*[,;]\s*\d+)+)\]")
 
 PLANNER_PROMPT = (
     "You route physics questions. Reply with only JSON like "
@@ -63,8 +64,13 @@ def parse_route(text):
 
 
 def normalize_citations(answer):
-    """Rewrites gpt-oss style citations as [1], so the checker and the user see one format."""
-    return ALT_CITATION_RE.sub(r"[\1]", answer)
+    """Rewrites other citation styles as [1][2], keeping every number so the checker sees them all."""
+    def rewrite(match):
+        parts = re.split(r"[,;]", match.group(1) or match.group(2) or "")
+        numbers = [n for part in parts for n in re.findall(r"\d+", part.split("†")[0])]
+        return "".join(f"[{n}]" for n in numbers) or match.group(0)
+
+    return ALT_CITATION_RE.sub(rewrite, answer)
 
 
 def check_citations(answer, fact_count):

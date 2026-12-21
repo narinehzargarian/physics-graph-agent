@@ -1,7 +1,7 @@
 """Tests the agent's control flow with a scripted model and in-memory stores."""
 from langchain_core.messages import AIMessage
 
-from agent.workflow import CANNOT_ANSWER, MAX_ATTEMPTS, ask, build_workflow, check_citations, parse_route
+from agent.workflow import CANNOT_ANSWER, MAX_ATTEMPTS, ask, build_workflow, check_citations, normalize_citations, parse_route
 
 PLASMA = {"key": "plasma", "name": "Plasma", "description": "An ionized gas.", "score": 9.0}
 TOKAMAK = {"key": "tokamak", "name": "Tokamak", "description": "Confines plasma.", "score": 8.0}
@@ -73,6 +73,21 @@ def test_gpt_oss_style_citations_are_accepted_and_normalized():
     assert result["grounded"] is True
     assert result["citations"] == [1, 2]
     assert result["answer"] == "Plasma is an ionized gas [1], confined by tokamaks [2]."
+
+
+def test_grouped_citations_keep_every_number():
+    assert normalize_citations("A 【1, 2】.") == "A [1][2]."
+    assert normalize_citations("A 【1†source; 3†source】.") == "A [1][3]."
+    assert normalize_citations("A [1, 2].") == "A [1][2]."
+    assert normalize_citations("A [1] and 【source】.") == "A [1] and 【source】."
+
+
+def test_grouped_citation_cannot_hide_a_fact_that_does_not_exist():
+    model = ScriptedModel('{"route": "search"}', "Made up 【1,99】.", "Fixed [1].")
+    result, _, _ = run(model)
+    assert result["trace"].count("checker:rejected") == 1
+    assert result["citations"] == [1]
+    assert "[99]" in model.calls[-1][-1].content
 
 
 def test_citation_of_a_fact_that_does_not_exist_is_rejected():

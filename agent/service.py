@@ -20,13 +20,14 @@ def components():
         concepts, relations, _ = data_pipeline.load()
         graph.load(concepts, relations)
         search.load(concepts)
+        model = os.environ.get("OLLAMA_MODEL", "gpt-oss:20b")
         llm = ChatOllama(
-            model=os.environ.get("OLLAMA_MODEL", "gpt-oss:20b"),
+            model=model,
             base_url=os.environ.get("OLLAMA_URL", "http://localhost:11434"),
             temperature=0,
         )
         state["workflow"] = build_workflow(llm, search, graph)
-        state["cache"] = AnswerCache()
+        state["cache"] = AnswerCache(model=model)
     return state
 
 

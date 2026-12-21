@@ -85,3 +85,13 @@ def test_full_workflow_against_real_stores(stores):
     result = ask(build_workflow(Model(), search, graph), "How does nuclear fusion connect to quantum tunneling?", "it")
     assert result["route"] == "connect"
     assert "Nuclear fusion USES Quantum tunneling" in result["facts"]
+
+
+def test_cache_keeps_each_models_answers_apart(stores):
+    from agent.stores import AnswerCache
+
+    question = f"What is plasma? {uuid.uuid4()}"
+    first, second = AnswerCache(ttl_seconds=30, model="model-a"), AnswerCache(ttl_seconds=30, model="model-b")
+    first.put(question, {"answer": "from a"})
+    assert first.get(question) == {"answer": "from a"}
+    assert second.get(question) is None

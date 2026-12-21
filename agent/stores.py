@@ -102,14 +102,14 @@ class SearchStore:
 class AnswerCache:
     """Caches finished answers, so a repeated question skips the model."""
 
-    def __init__(self, url=None, ttl_seconds=3600):
+    def __init__(self, url=None, ttl_seconds=3600, model=""):
+        self.model = model  # Part of the key, so switching models never returns another model's answers.
         self.client = redis.Redis.from_url(url or os.environ.get("REDIS_URL", "redis://localhost:6379/0"), decode_responses=True)
         self.ttl = ttl_seconds
 
-    @staticmethod
-    def _key(question):
+    def _key(self, question):
         normalized = " ".join(question.casefold().split())
-        return "answer:" + hashlib.sha256(normalized.encode()).hexdigest()
+        return "answer:" + hashlib.sha256(f"{self.model}\n{normalized}".encode()).hexdigest()
 
     def get(self, question):
         cached = self.client.get(self._key(question))
