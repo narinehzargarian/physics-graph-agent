@@ -21,7 +21,7 @@ def components():
         graph.load(concepts, relations)
         search.load(concepts)
         llm = ChatOllama(
-            model=os.environ.get("OLLAMA_MODEL", "gemma2:2b"),
+            model=os.environ.get("OLLAMA_MODEL", "gpt-oss:20b"),
             base_url=os.environ.get("OLLAMA_URL", "http://localhost:11434"),
             temperature=0,
         )

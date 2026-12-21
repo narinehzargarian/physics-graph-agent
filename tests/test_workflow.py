@@ -67,6 +67,14 @@ def test_uncited_answer_is_rejected_then_fixed_with_feedback():
     assert "no citations" in model.calls[-1][-1].content
 
 
+def test_gpt_oss_style_citations_are_accepted_and_normalized():
+    model = ScriptedModel('{"route": "search"}', "Plasma is an ionized gas 【1】, confined by tokamaks 【2†source】.")
+    result, _, _ = run(model)
+    assert result["grounded"] is True
+    assert result["citations"] == [1, 2]
+    assert result["answer"] == "Plasma is an ionized gas [1], confined by tokamaks [2]."
+
+
 def test_citation_of_a_fact_that_does_not_exist_is_rejected():
     model = ScriptedModel('{"route": "search"}', "Made up [99].", "Fixed [2].")
     result, _, _ = run(model)

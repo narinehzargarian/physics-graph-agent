@@ -33,7 +33,7 @@ UNANSWERABLE = [
 
 
 def main():
-    model = os.environ.get("OLLAMA_MODEL", "gemma2:2b")
+    model = os.environ.get("OLLAMA_MODEL", "gpt-oss:20b")
     graph, search = GraphStore(), SearchStore()
     concepts, relations, report = data_pipeline.load()
     graph.load(concepts, relations)

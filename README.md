@@ -38,7 +38,7 @@ The data is 39 physics concepts and 41 relationships that I wrote by hand, inclu
 
 ## Results
 
-**Agent**, on 15 labeled questions with `llama3` running locally through Ollama:
+**Agent**, on 15 labeled questions, with `gpt-oss:20b` running locally through Ollama:
 
 | Measure | Result |
 |---|---|
@@ -47,7 +47,9 @@ The data is 39 physics concepts and 41 relationships that I wrote by hand, inclu
 | Answers with valid citations | 12/12 |
 | Off-topic questions refused | 3/3, all before reaching the writer |
 
-A repeated question returned from the Redis cache in 0.01 s, against 3.5 s for the first time.
+No answer needed a retry. Answers took 7 to 13 s each on a 24 GB Apple Silicon Mac, plus a slower first question (27 s) while the model loaded.
+
+In an earlier run with `llama3`, a repeated question returned from the Redis cache in 0.01 s, against 3.5 s for the first time.
 
 **Wake word** ("hey nova"), on two voices the model never heard in training:
 
@@ -70,13 +72,13 @@ Requires Docker, Python 3.12, Node 20, [Ollama](https://ollama.com), and `espeak
 
 ```sh
 docker compose up -d --wait
-ollama pull llama3
+ollama pull gpt-oss:20b
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt torch
-export NEO4J_PASSWORD=localdevpassword OLLAMA_MODEL=llama3
+export NEO4J_PASSWORD=localdevpassword OLLAMA_MODEL=gpt-oss:20b
 
 python -m pytest tests                 # Tests that need databases are skipped if they aren't running
-python -m agent.evaluate               # The evaluation above
+python -m agent.evaluate               # Runs the agent evaluation
 python -m wakeword.train               # Trains the wake-word model
 
 uvicorn agent.service:app --port 8000

@@ -21,6 +21,7 @@ MAX_ATTEMPTS = 3
 MIN_SEARCH_SCORE = 5.0  # Off-topic questions peak near 3.3 and real concepts start near 12 on this data.
 CANNOT_ANSWER = "I can't answer that from my knowledge base."
 CITATION_RE = re.compile(r"\[(\d+)\]")
+ALT_CITATION_RE = re.compile(r"【(\d+)[^】]*】")  # gpt-oss sometimes cites like 【1】 or 【1†source】.
 
 PLANNER_PROMPT = (
     "You route physics questions. Reply with only JSON like "
@@ -59,6 +60,11 @@ def parse_route(text):
         except (json.JSONDecodeError, AttributeError):
             pass
     return "search"
+
+
+def normalize_citations(answer):
+    """Rewrites gpt-oss style citations as [1], so the checker and the user see one format."""
+    return ALT_CITATION_RE.sub(r"[\1]", answer)
 
 
 def check_citations(answer, fact_count):
@@ -101,7 +107,7 @@ def build_workflow(llm, search_store, graph_store, checkpointer=None):
         if state.get("feedback"):
             request += f"\n\nYour last answer was rejected: {state['feedback']}"
         reply = llm.invoke(messages + [HumanMessage(request)])
-        return {"answer": reply.content.strip(), "attempts": state["attempts"] + 1, "trace": state["trace"] + ["writer"]}
+        return {"answer": normalize_citations(reply.content.strip()), "attempts": state["attempts"] + 1, "trace": state["trace"] + ["writer"]}
 
     def checker(state):
         cited, problem = check_citations(state["answer"], len(state["facts"]))
